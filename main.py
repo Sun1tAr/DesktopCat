@@ -1,12 +1,15 @@
-"""Mars v0.3.1. Run with Python 3.11+ and PySide6."""
+"""Mars v0.4. Run with Python 3.11+ and PySide6."""
 import sys, os, math, random, time, threading, queue
 from pathlib import Path
-from PySide6.QtCore import Qt, QPoint, QPointF, QRectF, QTimer, QUrl
+from PySide6.QtCore import Qt, QPoint, QPointF, QRectF, QTimer, QUrl, QLockFile
 from PySide6.QtGui import QCursor, QColor, QPainter, QPainterPath, QPen, QIcon, QPixmap, QAction
 from PySide6.QtWidgets import (QApplication, QWidget, QDialog, QVBoxLayout, QHBoxLayout,
     QLabel, QLineEdit, QPushButton, QPlainTextEdit, QMenu, QSystemTrayIcon, QInputDialog, QMessageBox)
 from PySide6.QtMultimedia import QSoundEffect
-from brain import expressive_reply, local_models, load_json, save_json, load_history, MAX_MESSAGES
+from brain import load_json, save_json, load_history, MAX_MESSAGES
+from memory import Memory
+from living import Planner, reply as living_reply
+from control import Control
 from movement import fits_desktop, safe_position, safe_target, step_on_desktop
 
 ROOT = Path(__file__).resolve().parent
@@ -44,7 +47,11 @@ class Cat(QWidget):
         self.setFixedSize(W,H); self.setMouseTracking(True)
         custom = load_json(CONFIG, {})
         self.cfg = {**DEFAULT, **(custom if isinstance(custom,dict) else {})}
-        self.history = load_history(HISTORY)
+        self.data_dir=DATA
+        self.memory=Memory(DATA/'mars.db',load_history(HISTORY))
+        self.history=self.memory.history(MAX_MESSAGES)
+        self.planner=Planner(self.memory)
+        self.control=None;self.control_busy=False
         self.responses = queue.Queue(); self.pending = False
         self.chat = None; self.bubble = None; self.tray = None
         self.state = 'idle'; self.face = 'S'; self.phase = 0.; self.target = None
@@ -85,7 +92,7 @@ class Cat(QWidget):
         menu.aboutToHide.connect(lambda: setattr(self,'menu_open',False))
         menu.addAction('Поговорить', self.open_chat); menu.addAction('Погладить', self.pet)
         menu.addAction('Мяукнуть', lambda: self.play('meow',True)); menu.addSeparator()
-        for key,label in [('roam','Гулять по мониторам'),('sound','Кошачьи звуки'),('spontaneous','Самостоятельные реплики'),('spontaneous_ai','Реплики через Ollama'),('rage_effect','Киноэффект ярости'),('fullscreen_quiet','Не беспокоить в полноэкранном режиме')]:
+        for key,label in [('roam','Гулять по мониторам'),('sound','Кошачьи звуки'),('spontaneous','Самостоятельные реплики'),('spontaneous_ai','Реплики через LLM'),('rage_effect','Киноэффект ярости'),('fullscreen_quiet','Не беспокоить в полноэкранном режиме')]:
             action=menu.addAction(label); action.setCheckable(True); action.setChecked(bool(self.cfg[key]))
             action.toggled.connect(lambda checked,k=key:self.toggle(k,checked))
             menu.aboutToShow.connect(lambda a=action,k=key:a.setChecked(bool(self.cfg[k])))
@@ -105,7 +112,7 @@ class Cat(QWidget):
         menu.addAction('Громкость…',self.volume_dialog)
         menu.addAction('Размер текста Марса…',self.bubble_font_dialog)
         menu.addAction('Пауза / продолжить',self.pause)
-        menu.addSeparator(); menu.addAction('Выбрать модель Ollama', self.choose_model)
+        menu.addSeparator(); menu.addAction('Mars Control Center / AI и память', self.open_control)
         menu.addAction('Вернуть на главный экран',self.home); menu.addAction('Очистить память', self.clear_memory)
         menu.addSeparator(); menu.addAction('Выход', QApplication.instance().quit)
         return menu
@@ -122,18 +129,16 @@ class Cat(QWidget):
     def contextMenuEvent(self,event):
         menu=self.build_menu(); menu.exec(event.globalPos()); menu.deleteLater()
 
-    def choose_model(self):
-        if self.pending: self.say('Сначала дождись ответа.'); return
-        current=str(self.cfg.get('model',''))
-        name,ok=QInputDialog.getText(self,'Модель Ollama','Имя из ollama list (пусто — автоматический выбор):',text=current)
-        if ok: self.cfg['model']=name.strip(); self.persist(); self.say('Модель: '+(name.strip() or 'авто'))
+    def open_control(self):
+        if self.control is None:self.control=Control(self)
+        self.control.refresh();self.control.show();self.control.raise_();self.control.activateWindow()
 
     def clear_memory(self):
-        if self.pending: self.say('Сначала дождись ответа.'); return
-        if QMessageBox.question(self,'Память','Удалить локальную историю разговоров?') == QMessageBox.StandardButton.Yes:
+        if self.pending or self.control_busy: self.say('Сначала дождись ответа.'); return
+        if QMessageBox.question(self,'Память','Удалить всю историю, воспоминания и цели Марса? Резервные копии не удаляются.') == QMessageBox.StandardButton.Yes:
             self.history=[]
-            try: save_json(HISTORY,[])
-            except OSError as e: self.say(f'Ошибка сохранения: {e}'); return
+            try: self.memory.clear();save_json(HISTORY,[])
+            except Exception as e: self.say(f'Ошибка сохранения: {e}'); return
             if self.chat: self.chat.refresh()
             self.say('Начнём с чистого листа.')
 
@@ -220,6 +225,7 @@ class Cat(QWidget):
         b.fit_screen(r.width(),r.height())
         x,y=bubble_position((r.x(),r.y(),r.width(),r.height()),(self.x(),self.y(),W,H),(b.width(),b.height()))
         b.move(x,y)
+        b.set_anchor(self.x()+W//2-x,self.y()+H//3-y)
 
     def open_chat(self):
         self.stop_rage(); self.demo_mode=False;self.chasing=False;self.perching=False;self.attention=0; self.attention_due=0; self.target=None; self.state='idle'
@@ -227,11 +233,12 @@ class Cat(QWidget):
         self.chat.show(); self.chat.raise_(); self.chat.activateWindow(); self.chat.entry.setFocus()
 
     def send(self,message,spontaneous=False):
-        if self.pending:return
+        if self.pending or self.control_busy:return
+        if spontaneous and self.memory.count('autonomous')>=int(self.cfg.get('daily_ai_limit',8)):return
         self.pending=True;self.demo_mode=False;self.chasing=False;self.perching=False;self.state='think';self.target=None;self.face='S';self.attention=0;self.attention_due=0
-        snapshot=list(self.history);cfg=dict(self.cfg);mood=self.needs.describe()
+        cfg=dict(self.cfg);mood=self.needs.describe()
         def work():
-            try:self.responses.put(('reply',message,spontaneous,*expressive_reply(cfg['name'],cfg['personality'],cfg['model'],snapshot,message,mood,spontaneous)))
+            try:self.responses.put(('reply',message,spontaneous,*living_reply(cfg,DATA,self.memory,message,mood,spontaneous)))
             except Exception as e:self.responses.put(('error',message,spontaneous,str(e)))
         threading.Thread(target=work,daemon=True).start()
         if not spontaneous:self.say('М-м-м… думаю.',3500);self.play('think',True)
@@ -246,12 +253,14 @@ class Cat(QWidget):
             self.pending=False
             if item[0]=='reply':
                 _,message,spontaneous,model,result=item;answer=result['text']
-                if not spontaneous:self.history.append({'role':'user','content':message})
-                self.history=(self.history+[{'role':'assistant','content':answer}])[-MAX_MESSAGES:]
                 warning=''
-                try:save_json(HISTORY,self.history)
-                except OSError:warning=' • история не сохранена'
-                if self.chat:self.chat.finish(f'Локально: {model}'+warning)
+                try:
+                    self.memory.turn(message,result,model,spontaneous);self.planner.set(result.get('goal'));self.history=self.memory.history(MAX_MESSAGES)
+                except Exception:
+                    warning=' • память не сохранена'
+                    if not spontaneous:self.history.append({'role':'user','content':message})
+                    self.history=(self.history+[{'role':'assistant','content':answer}])[-MAX_MESSAGES:]
+                if self.chat:self.chat.finish(model+warning)
                 if not self.quiet and not self.paused and self.drag_origin is None and not self.landing_until:
                     self.perform(result['action'] or EMOTIONS[result['emotion']],None,7);self.speak(result);self.say(answer,8500)
             else:
@@ -260,7 +269,7 @@ class Cat(QWidget):
                 if not spontaneous:
                     if self.chat:self.chat.finish('Ошибка: '+error,failed=message)
                     self.say('Связь с мозгом потеряна. Подробности в чате.',6500)
-                elif self.chat:self.chat.finish('Ollama: '+error)
+                elif self.chat:self.chat.finish('LLM: '+error)
 
     def screen_rects(self):
         return [(r.x(),r.y(),r.width(),r.height()) for r in (s.geometry() for s in QApplication.screens())]
@@ -322,7 +331,7 @@ class Cat(QWidget):
             if elapsed<8:self.face=('S','SE','E','NE','N','NW','W','SW')[int(elapsed)];self.update();return
             self.demo_mode=False;self.state='idle';self.next_action=now+4
         rects=self.screen_rects()
-        busy=self.drag_origin is not None or self.menu_open or (self.chat is not None and self.chat.isVisible()) or self.pending
+        busy=self.drag_origin is not None or self.menu_open or (self.chat is not None and self.chat.isVisible()) or self.pending or self.control_busy or (self.control is not None and self.control.isVisible())
         if not busy and not self.hover:
             if self.attention_due and now>=self.attention_due:
                 self.attention+=1;self.needs.ignored()
@@ -348,7 +357,7 @@ class Cat(QWidget):
             elif now>=self.next_action:
                 if self.perching and self.state=='jump':
                     self.perching=False;self.perform('peek','land',8);self.update();return
-                action=self.needs.choose(self.cfg['roam'])
+                action=self.planner.choose(self.needs,self.cfg['roam'])
                 if action in ('walk','run'):self.new_target();self.state=action
                 elif action=='chase':self.chasing=True;self.chase_until=now+6;self.state='stalk';self.next_action=now+7
                 elif action=='perch':
@@ -448,29 +457,19 @@ class Chat(QDialog):
     def __init__(self,cat):
         super().__init__(None); self.cat=cat; self.setWindowTitle(f'{cat.cfg["name"]} • DesktopCat'); self.resize(450,480)
         self.setStyleSheet('QDialog {background:#242331;} QLabel {color:#e6e5ec;} QPlainTextEdit, QLineEdit {background:#171722;color:#e5e8e9;border:1px solid #4d495e;border-radius:8px;padding:8px;} QPushButton {background:#5abb86;color:#14251e;border:0;border-radius:8px;padding:9px;} QPushButton:disabled {background:#3a394a;color:#a6a4b0;}')
-        layout=QVBoxLayout(self); title=QLabel(f'{cat.cfg["name"]}  /  локальный кот'); f=title.font(); f.setPointSize(15); f.setBold(True); title.setFont(f); layout.addWidget(title)
-        self.model_status=QLabel('Ollama • проверка моделей…'); self.model_status.setWordWrap(True); layout.addWidget(self.model_status)
+        layout=QVBoxLayout(self); title=QLabel(f'{cat.cfg["name"]}  /  котоманагер'); f=title.font(); f.setPointSize(15); f.setBold(True); title.setFont(f); layout.addWidget(title)
+        self.model_status=QLabel('LLM: '+cat.cfg.get('provider','ollama')); self.model_status.setWordWrap(True); layout.addWidget(self.model_status)
         self.log=QPlainTextEdit(); self.log.setReadOnly(True); layout.addWidget(self.log,1)
         row=QHBoxLayout(); self.entry=QLineEdit(); self.entry.setPlaceholderText('Напиши коту…'); self.entry.setMaxLength(3000); self.entry.returnPressed.connect(self.submit); row.addWidget(self.entry,1)
         self.button=QPushButton('Отправить'); self.button.clicked.connect(self.submit); row.addWidget(self.button); layout.addLayout(row)
-        settings=QPushButton('Модель Ollama…'); settings.clicked.connect(self.change_model); layout.addWidget(settings)
+        settings=QPushButton('Mars Control Center…'); settings.clicked.connect(cat.open_control); layout.addWidget(settings)
         self.refresh(); self.button.setEnabled(not cat.pending)
-        self.check_models()
-    def change_model(self): self.cat.choose_model(); self.check_models()
-    def check_models(self):
-        cfg=dict(self.cat.cfg); self.model_status.setText('Проверяю локальные модели…')
-        def work():
-            try:
-                models=local_models(); label='Выбор: '+(cfg['model'] or 'авто')+' • '+(', '.join(models) or 'нет локальных моделей')
-            except Exception as e: label=str(e)
-            self.cat.responses.put(('models',label))
-        threading.Thread(target=work,daemon=True).start()
     def refresh(self):
         text='\n\n'.join(('Ты' if m['role']=='user' else self.cat.cfg['name'])+': '+m['content'] for m in self.cat.history)
         self.log.setPlainText(text or 'Мур. Привет!'); self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
     def submit(self):
         msg=self.entry.text().strip()
-        if not msg or self.cat.pending: return
+        if not msg or self.cat.pending or self.cat.control_busy: return
         self.entry.clear(); self.log.appendPlainText('\nТы: '+msg+'\n\n'+self.cat.cfg['name']+' думает…'); self.button.setEnabled(False); self.cat.send(msg)
     def finish(self,status,failed=None):
         self.refresh(); self.model_status.setText(status); self.button.setEnabled(True)
@@ -480,6 +479,18 @@ class Chat(QDialog):
         self.entry.setFocus()
 
 if __name__=='__main__':
+    import multiprocessing, traceback
+    multiprocessing.freeze_support()
+    def report_error(typ,value,tb):
+        try:
+            DATA.mkdir(parents=True,exist_ok=True)
+            with (DATA/'errors.log').open('a',encoding='utf-8') as f:f.write(time.strftime('%Y-%m-%d %H:%M:%S ')+''.join(traceback.format_exception(typ,value,tb))+'\n')
+        except OSError:pass
+        sys.__excepthook__(typ,value,tb)
+    sys.excepthook=report_error
     app=QApplication(sys.argv); app.setApplicationName('MarsDesktopCat'); app.setQuitOnLastWindowClosed(False)
+    DATA.mkdir(parents=True,exist_ok=True); lock=QLockFile(str(DATA/'mars.lock'));lock.setStaleLockTime(0)
+    if not lock.tryLock(0):
+        QMessageBox.information(None,'Mars','Марс уже запущен. Закрой предыдущий экземпляр.');sys.exit(1)
     cat=Cat(); cat.show(); QTimer.singleShot(800,lambda:cat.say('Марс на рабочем месте. Двойной клик — поговорить.',6500))
     sys.exit(app.exec())

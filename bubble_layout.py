@@ -1,8 +1,8 @@
 """Pure geometry and color helpers for speech bubbles (logical pixels)."""
-PANEL = '#171923'
-TEXT = '#FFFFFF'
+PANEL = '#1A1724'
+TEXT = '#63EF70'
 OUTER = '#F3F4F6'
-INNER = '#101118'
+INNER = '#483D60'
 ACCENT = '#69C79B'
 
 

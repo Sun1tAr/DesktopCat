@@ -1,13 +1,14 @@
 """An explicitly opaque, high-contrast, non-activating speech panel."""
 import math
 from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QTextDocument, QTextOption, QAbstractTextDocumentLayout
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QTextDocument, QTextOption, QAbstractTextDocumentLayout, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 from bubble_layout import PANEL, TEXT, OUTER, INNER, ACCENT
 
 
 class SpeechBubble(QWidget):
-    PAD_X, PAD_Y = 15, 11
+    PAD_X, PAD_Y = 25, 23
+    TAIL = 13
 
     def __init__(self, text, font_size=16):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |
@@ -15,8 +16,8 @@ class SpeechBubble(QWidget):
                          Qt.WindowType.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
-        # Do not enable WA_TranslucentBackground: the whole panel must be opaque.
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        # Only the outside of the balloon is transparent.
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setWindowOpacity(1.0)
         self.full_text = str(text)
@@ -33,6 +34,7 @@ class SpeechBubble(QWidget):
         self.doc.setDefaultTextOption(option)
         self.metrics = QFontMetrics(font)
         self._bounds = None
+        self.anchor = (0,0)
 
     def fit_screen(self, width, height):
         bounds = (width, height)
@@ -61,17 +63,26 @@ class SpeechBubble(QWidget):
         self.setFixedSize(w,h)
         self.update()
 
+    def set_anchor(self,x,y):
+        new=(x,y)
+        if self.anchor!=new:self.anchor=new;self.update()
+
     def paintEvent(self, event):
-        p = QPainter(self)
-        r = self.rect()
-        # White outer edge on dark backgrounds, dark inner edge on light ones.
-        p.fillRect(r, QColor(OUTER))
-        p.fillRect(r.adjusted(1,1,-1,-1), QColor(INNER))
-        p.fillRect(r.adjusted(3,3,-3,-3), QColor(PANEL))
-        p.fillRect(4,5,3,max(0,self.height()-10),QColor(ACCENT))
+        p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r=QRectF(15,15,self.width()-30,self.height()-30)
+        x,y=self.anchor; path=QPainterPath();path.addRoundedRect(r,12,12)
+        tail=QPainterPath()
+        if y>=self.height()-2 or y<=2:
+            edge=r.bottom() if y>=self.height()-2 else r.top();base=max(r.left()+15,min(r.right()-15,x))
+            tip=self.height()-2 if y>=self.height()-2 else 2
+            tail.moveTo(base-8,edge-2 if tip>edge else edge+2);tail.lineTo(max(3,min(self.width()-3,x)),tip);tail.lineTo(base+8,edge-2 if tip>edge else edge+2)
+        else:
+            edge=r.right() if x>=self.width()/2 else r.left();base=max(r.top()+12,min(r.bottom()-12,y));tip=self.width()-2 if x>=self.width()/2 else 2
+            tail.moveTo(edge-2 if tip>edge else edge+2,base-7);tail.lineTo(tip,max(3,min(self.height()-3,y)));tail.lineTo(edge-2 if tip>edge else edge+2,base+7)
+        tail.closeSubpath();path=path.united(tail)
+        p.setBrush(QColor(PANEL));p.setPen(QPen(QColor(OUTER),3));p.drawPath(path)
+        p.setPen(QPen(QColor(INNER),1.2));p.drawPath(path)
         p.translate(self.PAD_X,self.PAD_Y)
         p.setClipRect(QRectF(0,0,max(0,self.width()-2*self.PAD_X),max(0,self.height()-2*self.PAD_Y)))
-        context = QAbstractTextDocumentLayout.PaintContext()
-        context.palette.setColor(QPalette.ColorRole.Text, QColor(TEXT))
-        self.doc.documentLayout().draw(p, context)
-        p.end()
+        context=QAbstractTextDocumentLayout.PaintContext();context.palette.setColor(QPalette.ColorRole.Text,QColor(TEXT))
+        self.doc.documentLayout().draw(p,context);p.end()

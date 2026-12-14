@@ -9,5 +9,11 @@
   "rage_effect": true,
   "fullscreen_quiet": true,
   "volume": 0.28,
-  "bubble_font_size": 16
+  "bubble_font_size": 16,
+  "provider": "ollama",
+  "openrouter_model": "",
+  "chatgpt_model": "",
+  "cloud_memory": false,
+  "semantic_memory": false,
+  "daily_ai_limit": 8
 }
