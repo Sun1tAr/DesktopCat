@@ -1,0 +1,401 @@
+{
+  "phoneme_ma": [
+    "phoneme_ma_01.wav"
+  ],
+  "phoneme_me": [
+    "phoneme_me_01.wav"
+  ],
+  "phoneme_mr": [
+    "phoneme_mr_01.wav"
+  ],
+  "phoneme_mra": [
+    "phoneme_mra_01.wav"
+  ],
+  "phoneme_mau": [
+    "phoneme_mau_01.wav"
+  ],
+  "phoneme_prr": [
+    "phoneme_prr_01.wav"
+  ],
+  "phoneme_hrr": [
+    "phoneme_hrr_01.wav"
+  ],
+  "phoneme_mpf": [
+    "phoneme_mpf_01.wav"
+  ],
+  "phoneme_mip": [
+    "phoneme_mip_01.wav"
+  ],
+  "phoneme_krr": [
+    "phoneme_krr_01.wav"
+  ],
+  "phoneme_mro": [
+    "phoneme_mro_01.wav"
+  ],
+  "phoneme_nya": [
+    "phoneme_nya_01.wav"
+  ],
+  "phoneme_mre": [
+    "phoneme_mre_01.wav"
+  ],
+  "phoneme_hmm": [
+    "phoneme_hmm_01.wav"
+  ],
+  "phoneme_chirp": [
+    "phoneme_chirp_01.wav"
+  ],
+  "phoneme_rr": [
+    "phoneme_rr_01.wav"
+  ],
+  "phoneme_mow": [
+    "phoneme_mow_01.wav"
+  ],
+  "phoneme_mu": [
+    "phoneme_mu_01.wav"
+  ],
+  "phoneme_ha": [
+    "phoneme_ha_01.wav"
+  ],
+  "phoneme_pff": [
+    "phoneme_pff_01.wav"
+  ],
+  "greet": [
+    "greet_01.wav",
+    "greet_02.wav"
+  ],
+  "attention": [
+    "attention_01.wav",
+    "attention_02.wav"
+  ],
+  "ignored": [
+    "ignored_01.wav",
+    "ignored_02.wav"
+  ],
+  "annoyed": [
+    "annoyed_01.wav",
+    "annoyed_02.wav"
+  ],
+  "disagree": [
+    "disagree_01.wav",
+    "disagree_02.wav"
+  ],
+  "approve": [
+    "approve_01.wav",
+    "approve_02.wav"
+  ],
+  "doubt": [
+    "doubt_01.wav",
+    "doubt_02.wav"
+  ],
+  "think": [
+    "think_01.wav",
+    "think_02.wav"
+  ],
+  "idea": [
+    "idea_01.wav",
+    "idea_02.wav"
+  ],
+  "explain": [
+    "explain_01.wav",
+    "explain_02.wav"
+  ],
+  "argue": [
+    "argue_01.wav",
+    "argue_02.wav"
+  ],
+  "impatient": [
+    "impatient_01.wav",
+    "impatient_02.wav"
+  ],
+  "sarcasm": [
+    "sarcasm_01.wav",
+    "sarcasm_02.wav"
+  ],
+  "sad": [
+    "sad_01.wav",
+    "sad_02.wav"
+  ],
+  "judging": [
+    "judging_01.wav",
+    "judging_02.wav"
+  ],
+  "smug": [
+    "smug_01.wav",
+    "smug_02.wav"
+  ],
+  "laugh": [
+    "laugh_01.wav",
+    "laugh_02.wav"
+  ],
+  "suspect": [
+    "suspect_01.wav",
+    "suspect_02.wav"
+  ],
+  "offended": [
+    "offended_01.wav",
+    "offended_02.wav"
+  ],
+  "surprise": [
+    "surprise_01.wav",
+    "surprise_02.wav"
+  ],
+  "happy": [
+    "happy_01.wav",
+    "happy_02.wav"
+  ],
+  "shy": [
+    "shy_01.wav",
+    "shy_02.wav"
+  ],
+  "tired": [
+    "tired_01.wav",
+    "tired_02.wav"
+  ],
+  "affection": [
+    "affection_01.wav",
+    "affection_02.wav"
+  ],
+  "win": [
+    "win_01.wav",
+    "win_02.wav"
+  ],
+  "triumph": [
+    "triumph_01.wav",
+    "triumph_02.wav"
+  ],
+  "confused": [
+    "confused_01.wav",
+    "confused_02.wav"
+  ],
+  "bored": [
+    "bored_01.wav",
+    "bored_02.wav"
+  ],
+  "angry": [
+    "angry_01.wav",
+    "angry_02.wav"
+  ],
+  "rage_voice": [
+    "rage_voice_01.wav",
+    "rage_voice_02.wav"
+  ],
+  "gossip": [
+    "gossip_01.wav",
+    "gossip_02.wav"
+  ],
+  "meeting": [
+    "meeting_01.wav",
+    "meeting_02.wav"
+  ],
+  "scold": [
+    "scold_01.wav",
+    "scold_02.wav"
+  ],
+  "inspect": [
+    "inspect_01.wav",
+    "inspect_02.wav"
+  ],
+  "error": [
+    "error_01.wav",
+    "error_02.wav"
+  ],
+  "curious": [
+    "curious_01.wav",
+    "curious_02.wav"
+  ],
+  "sleepy": [
+    "sleepy_01.wav",
+    "sleepy_02.wav"
+  ],
+  "sigh": [
+    "sigh_01.wav",
+    "sigh_02.wav"
+  ],
+  "proud": [
+    "proud_01.wav",
+    "proud_02.wav"
+  ],
+  "wait": [
+    "wait_01.wav",
+    "wait_02.wav"
+  ],
+  "meow": [
+    "meow_01.wav",
+    "meow_02.wav"
+  ],
+  "chirp": [
+    "chirp_01.wav",
+    "chirp_02.wav"
+  ],
+  "hiss": [
+    "hiss_01.wav",
+    "hiss_02.wav"
+  ],
+  "growl": [
+    "growl_01.wav",
+    "growl_02.wav"
+  ],
+  "yawn": [
+    "yawn_01.wav",
+    "yawn_02.wav"
+  ],
+  "trill": [
+    "trill_01.wav",
+    "trill_02.wav"
+  ],
+  "squeak": [
+    "squeak_01.wav",
+    "squeak_02.wav"
+  ],
+  "sniff": [
+    "sniff_01.wav",
+    "sniff_02.wav"
+  ],
+  "chatter": [
+    "chatter_01.wav",
+    "chatter_02.wav"
+  ],
+  "murmur": [
+    "murmur_01.wav",
+    "murmur_02.wav"
+  ],
+  "snore": [
+    "snore_01.wav",
+    "snore_02.wav"
+  ],
+  "purr": [
+    "purr_01.wav",
+    "purr_02.wav"
+  ],
+  "purr_deep": [
+    "purr_deep_01.wav",
+    "purr_deep_02.wav"
+  ],
+  "purr_happy": [
+    "purr_happy_01.wav",
+    "purr_happy_02.wav"
+  ],
+  "purr_sleep": [
+    "purr_sleep_01.wav",
+    "purr_sleep_02.wav"
+  ],
+  "typing": [
+    "typing_01.wav",
+    "typing_02.wav"
+  ],
+  "pages": [
+    "pages_01.wav",
+    "pages_02.wav"
+  ],
+  "pencil": [
+    "pencil_01.wav",
+    "pencil_02.wav"
+  ],
+  "slurp": [
+    "slurp_01.wav",
+    "slurp_02.wav"
+  ],
+  "scratch": [
+    "scratch_01.wav",
+    "scratch_02.wav"
+  ],
+  "paw": [
+    "paw_01.wav",
+    "paw_02.wav"
+  ],
+  "runstep": [
+    "runstep_01.wav",
+    "runstep_02.wav"
+  ],
+  "jump": [
+    "jump_01.wav",
+    "jump_02.wav"
+  ],
+  "land": [
+    "land_01.wav"
+  ],
+  "box": [
+    "box_01.wav"
+  ],
+  "yarn": [
+    "yarn_01.wav"
+  ],
+  "tap": [
+    "tap_01.wav"
+  ],
+  "cup": [
+    "cup_01.wav"
+  ],
+  "paper": [
+    "paper_01.wav"
+  ],
+  "claws": [
+    "claws_01.wav"
+  ],
+  "chair": [
+    "chair_01.wav"
+  ],
+  "stamp": [
+    "stamp_01.wav"
+  ],
+  "drop": [
+    "drop_01.wav"
+  ],
+  "book_close": [
+    "book_close_01.wav"
+  ],
+  "stretch": [
+    "stretch_01.wav"
+  ],
+  "roll": [
+    "roll_01.wav"
+  ],
+  "groom": [
+    "groom_01.wav"
+  ],
+  "rage": [
+    "rage_01.wav"
+  ],
+  "fanfare": [
+    "fanfare_01.wav"
+  ],
+  "dramatic": [
+    "dramatic_01.wav"
+  ],
+  "angel": [
+    "angel_01.wav"
+  ],
+  "violin": [
+    "violin_01.wav"
+  ],
+  "verdict": [
+    "verdict_01.wav"
+  ],
+  "bell": [
+    "bell_01.wav"
+  ],
+  "error_beep": [
+    "error_beep_01.wav"
+  ],
+  "spy": [
+    "spy_01.wav"
+  ],
+  "success": [
+    "success_01.wav"
+  ],
+  "drumroll": [
+    "drumroll_01.wav"
+  ],
+  "thunder": [
+    "thunder_01.wav"
+  ],
+  "fire": [
+    "fire_01.wav"
+  ],
+  "whisper": [
+    "whisper_01.wav"
+  ],
+  "impact": [
+    "impact_01.wav"
+  ]
+}
