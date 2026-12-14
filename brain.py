@@ -74,3 +74,32 @@ def load_history(path):
     raw = load_json(path, [])
     if not isinstance(raw, list): return []
     return [m for m in raw if isinstance(m, dict) and m.get('role') in ('user','assistant') and isinstance(m.get('content'), str)][-MAX_MESSAGES:]
+
+# Structured model output is treated as untrusted data, never as commands.
+from behavior import EMOTIONS, PROPS
+from voice import valid_phonemes
+import math
+
+def normalize_response(raw):
+    try: obj=json.loads(raw)
+    except (ValueError,TypeError): obj={'text':raw}
+    if not isinstance(obj,dict):obj={'text':raw}
+    text=obj.get('text',''); text=text.strip()[:1200] if isinstance(text,str) else ''
+    emotion=obj.get('emotion'); emotion=emotion if isinstance(emotion,str) and emotion in EMOTIONS else 'neutral'
+    action=obj.get('action'); action=action if isinstance(action,str) and action in PROPS else None
+    intensity=obj.get('intensity',.5)
+    if not isinstance(intensity,(int,float)) or not math.isfinite(intensity):intensity=.5
+    return {'text':text,'emotion':emotion,'action':action,'intensity':max(0.,min(1.,intensity)),'phonemes':valid_phonemes(obj.get('phonemes'))}
+
+def expressive_reply(name, personality, preferred, history, message, mood, spontaneous=False):
+    model=select_model(local_models(),preferred)
+    system=(f'Ты {name}, умный виртуальный кот-менеджер, без человеческого костюма. {personality}. Состояние: {mood}. '
+      'Отвечай на языке пользователя, кратко, с сухим кошачьим юмором. Не выдумывай наблюдения за экраном или компьютером. '
+      'Не выполняй команды ОС. Верни JSON: text (1–3 предложения), emotion (одно из '+', '.join(EMOTIONS)+'), '
+      'intensity (0..1), action (null или '+', '.join(PROPS)+'), phonemes (0–6 кошачьих слогов из MA ME MR MRA MAU PRR HRR MPF MIP KRR MRO NYA MRE HMM CHIRP RR MOW MU HA PFF). '
+      'Кошачья речь должна передавать интонацию, а не проговаривать текст. Не выбирай эмоцию angry без причины.')
+    data={'model':model,'stream':False,'format':'json','messages':[{'role':'system','content':system},*history[-24:],{'role':'user','content':message if not spontaneous else '[Событие приложения: время редкой самостоятельной реплики. Скажи что-нибудь от себя; не выдумывай, что пользователь сказал.]'}], 'options':{'temperature':.85,'num_predict':300,'num_ctx':4096}}
+    raw=request('/api/chat',data,timeout=180).get('message',{}).get('content','')
+    result=normalize_response(raw)
+    if not result['text']:raise RuntimeError('Модель не вернула текст ответа.')
+    return model,result

@@ -1,9 +1,13 @@
 {
-  "name": "Мурзик",
-  "personality": "Ленивый, любопытный, чуть саркастичный, добродушный кот с чувством юмора",
-  "model": "qwen2.5:7b-instruct-q4_K_M",
+  "name": "Марс",
+  "personality": "Уверенный, наблюдательный, умный и саркастичный котоманагер. Самостоятельный, с сухим юмором, любит порядок, комфорт и сон. Не сюсюкает, не оскорбляет пользователя.",
+  "model": "",
   "sound": true,
   "roam": true,
   "spontaneous": true,
-  "volume": 0.28
+  "spontaneous_ai": false,
+  "rage_effect": true,
+  "fullscreen_quiet": true,
+  "volume": 0.28,
+  "bubble_font_size": 16
 }
